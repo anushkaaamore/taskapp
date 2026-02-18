@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Simple Task Manager</title>
+  <title>Advanced Task Manager</title>
   <style>
     body {
       font-family: Arial;
-      background: #f4f6f9;
+      background: linear-gradient(135deg, #667eea, #764ba2);
       display: flex;
       justify-content: center;
       margin-top: 50px;
@@ -14,45 +14,76 @@
     .container {
       background: white;
       padding: 20px;
-      width: 350px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      width: 400px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
 
     h2 {
       text-align: center;
     }
 
-    input {
+    input, select {
       width: 100%;
       padding: 8px;
       margin: 5px 0;
     }
 
     button {
-      width: 100%;
       padding: 8px;
-      background: #4CAF50;
-      color: white;
       border: none;
       cursor: pointer;
+      border-radius: 5px;
     }
 
-    button:hover {
-      background: #45a049;
+    .add-btn {
+      width: 100%;
+      background: #4CAF50;
+      color: white;
+    }
+
+    .filter-btn {
+      margin: 5px 2px;
+      background: #ddd;
+    }
+
+    ul {
+      padding: 0;
+      list-style: none;
     }
 
     li {
       margin-top: 10px;
-      padding: 8px;
-      background: #eee;
+      padding: 10px;
+      background: #f4f4f4;
+      border-radius: 8px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
 
     .completed {
       text-decoration: line-through;
       color: gray;
+    }
+
+    .high { color: red; }
+    .medium { color: orange; }
+    .low { color: green; }
+
+    .task-info {
+      flex: 1;
+    }
+
+    .task-actions button {
+      margin-left: 5px;
+    }
+
+    .counter {
+      margin-top: 10px;
+      font-size: 14px;
+      text-align: center;
+      color: #555;
     }
   </style>
 </head>
@@ -60,16 +91,33 @@
 <body>
 
 <div class="container">
-  <h2>📚 Task Manager</h2>
+  <h2>📚 Advanced Task Manager</h2>
 
-  <input type="text" id="taskInput" placeholder="Enter task">
-  <button onclick="addTask()">Add Task</button>
+  <input type="text" id="taskInput" placeholder="Task title">
+  <input type="date" id="dueDate">
+  
+  <select id="priority">
+    <option value="low">Low Priority</option>
+    <option value="medium">Medium Priority</option>
+    <option value="high">High Priority</option>
+  </select>
+
+  <button class="add-btn" onclick="addTask()">Add Task</button>
+
+  <div style="text-align:center;">
+    <button class="filter-btn" onclick="filterTasks('all')">All</button>
+    <button class="filter-btn" onclick="filterTasks('pending')">Pending</button>
+    <button class="filter-btn" onclick="filterTasks('completed')">Completed</button>
+  </div>
 
   <ul id="taskList"></ul>
+
+  <div class="counter" id="counter"></div>
 </div>
 
 <script>
   let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  let currentFilter = "all";
 
   function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
@@ -79,29 +127,44 @@
     const list = document.getElementById("taskList");
     list.innerHTML = "";
 
-    tasks.forEach((task, index) => {
+    let filtered = tasks.filter(task => {
+      if (currentFilter === "completed") return task.completed;
+      if (currentFilter === "pending") return !task.completed;
+      return true;
+    });
+
+    filtered.forEach((task, index) => {
       const li = document.createElement("li");
+
       li.innerHTML = `
-        <span class="${task.completed ? 'completed' : ''}">
-          ${task.text}
-        </span>
-        <div>
-          <button onclick="toggleTask(${index})">✔</button>
-          <button onclick="deleteTask(${index})">❌</button>
+        <div class="task-info ${task.completed ? 'completed' : ''}">
+          <strong class="${task.priority}">${task.text}</strong><br>
+          📅 ${task.date || "No date"}
+        </div>
+        <div class="task-actions">
+          <button onclick="toggleTask(${tasks.indexOf(task)})">✔</button>
+          <button onclick="deleteTask(${tasks.indexOf(task)})">❌</button>
         </div>
       `;
       list.appendChild(li);
     });
+
+    updateCounter();
   }
 
   function addTask() {
-    const input = document.getElementById("taskInput");
-    if (input.value === "") return;
+    const text = document.getElementById("taskInput").value;
+    const date = document.getElementById("dueDate").value;
+    const priority = document.getElementById("priority").value;
 
-    tasks.push({ text: input.value, completed: false });
-    input.value = "";
+    if (text === "") return;
+
+    tasks.push({ text, date, priority, completed: false });
     saveTasks();
     renderTasks();
+
+    document.getElementById("taskInput").value = "";
+    document.getElementById("dueDate").value = "";
   }
 
   function toggleTask(index) {
@@ -114,6 +177,18 @@
     tasks.splice(index, 1);
     saveTasks();
     renderTasks();
+  }
+
+  function filterTasks(type) {
+    currentFilter = type;
+    renderTasks();
+  }
+
+  function updateCounter() {
+    const total = tasks.length;
+    const completed = tasks.filter(t => t.completed).length;
+    document.getElementById("counter").innerText =
+      `Total: ${total} | Completed: ${completed} | Pending: ${total - completed}`;
   }
 
   renderTasks();
